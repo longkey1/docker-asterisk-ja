@@ -33,6 +33,6 @@ jobs:
           git config --global user.email "longkey1@users.noreply.github.com"
 
       - name: Commit & Push
-        uses: stefanzweifel/git-auto-commit-action@v5
+        uses: stefanzweifel/git-auto-commit-action@v7
         with:
           commit_message: "docs: update README by auto commit"
