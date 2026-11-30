@@ -16,7 +16,7 @@ RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-reco
 
 FROM base AS build
 
-# Asterisk version (passed from build-args, see VERSION file)
+# Asterisk version (passed from build-args, see .asterisk-version)
 ARG ASTERISK_VERSION
 
 # Sound file format (wav, gsm, ulaw, alaw, g722, sln16)
