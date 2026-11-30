@@ -13,12 +13,34 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
-    name: Build (${{ matrix.arch }})
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      versions: ${{ steps.versions.outputs.versions }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Select supported LTS releases
+        id: versions
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          releases=$(python3 .github/scripts/asterisk-lts.py)
+          echo "versions=$(jq -ec '.rolling' <<< "$releases")" >> "$GITHUB_OUTPUT"
+
+  build_lts:
+    name: Asterisk ${{ matrix.version }} (${{ matrix.arch }})
+    needs: plan
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
+        arch: [amd64, arm64]
+        version: ${{ fromJSON(needs.plan.outputs.versions) }}
         include:
           - arch: amd64
             runner: ubuntu-24.04
@@ -32,11 +54,13 @@ jobs:
 
       - name: Read build arguments
         id: args
+        env:
+          ASTERISK_VERSION: ${{ matrix.version }}
         run: |
           {
             echo 'build-args<<EOF'
             printf 'BASE_IMAGE=%s\n' "$(cat .base-image)"
-            printf 'ASTERISK_VERSION=%s\n' "$(cat VERSION)"
+            printf 'ASTERISK_VERSION=%s\n' "$ASTERISK_VERSION"
             echo 'EOF'
           } >> "$GITHUB_OUTPUT"
 
@@ -52,10 +76,24 @@ jobs:
           pull: true
           load: true
           tags: image-under-test
-          cache-from: type=gha,scope=pr-build-${{ matrix.arch }}
-          cache-to: type=gha,scope=pr-build-${{ matrix.arch }},mode=max,ignore-error=true
+          cache-from: type=gha,scope=pr-build-${{ matrix.version }}-${{ matrix.arch }}
+          cache-to: type=gha,scope=pr-build-${{ matrix.version }}-${{ matrix.arch }},mode=max,ignore-error=true
 
       - name: Smoke test
         shell: bash
         run: |
           docker run --rm --entrypoint asterisk image-under-test -V
+
+  build:
+    name: Build (${{ matrix.arch }})
+    needs: build_lts
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        arch: [amd64, arm64]
+    steps:
+      - name: Require the LTS build matrix to succeed
+        env:
+          BUILD_RESULT: ${{ needs.build_lts.result }}
+        run: test "$BUILD_RESULT" = success
