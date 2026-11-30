@@ -64,7 +64,7 @@ docker exec -it asterisk asterisk -r
 
 ## Tags and updates
 
-GitHub Actions checks for Asterisk 22 LTS releases every Sunday at 00:00 JST. It publishes missing stable versions from `22.7.0` onward for amd64 and arm64. Use **Run workflow** in the Actions tab to check manually. A push to `master` also rebuilds the newest Asterisk 22 release, so changes to the image can be published immediately.
+GitHub Actions checks for Asterisk 22 LTS releases about once a week. It publishes missing stable versions from `22.7.0` onward for amd64 and arm64. Use **Run workflow** in the Actions tab to check manually. A push to `master` also rebuilds the newest Asterisk 22 release, so changes to the image can be published immediately.
 
 - `latest` - Newest published Asterisk 22 LTS version
 - `22.7.0` - Specific Asterisk version
