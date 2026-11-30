@@ -158,7 +158,3 @@ View Asterisk logs:
 ```bash
 docker logs -f asterisk
 ```
-
-## License
-
-This project configuration is based on the Ansible role from [elephant](https://github.com/longkey1/elephant).
