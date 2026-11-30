@@ -64,7 +64,7 @@ docker exec -it asterisk asterisk -r
 
 ## Tags and updates
 
-GitHub Actions checks for Asterisk 22 LTS releases about once a week. It publishes missing stable versions from `22.7.0` onward for amd64 and arm64. Use **Run workflow** in the Actions tab to check manually. A push to `master` also rebuilds the newest Asterisk 22 release, so changes to the image can be published immediately.
+GitHub Actions checks for Asterisk 22 LTS releases about once a week. It publishes missing stable versions from `22.7.0` onward for amd64 and arm64. Use **Run workflow** in the Actions tab to check manually. A push to `master` also rebuilds the newest Asterisk 22 release, so changes to the image can be published immediately. Scheduled builds also rebuild `latest` with refreshed Debian packages when the Asterisk version stays the same. Existing version tags remain available as published.
 
 - `latest` - Newest published Asterisk 22 LTS version
 - `22.7.0` - Specific Asterisk version
@@ -73,12 +73,12 @@ GitHub Actions checks for Asterisk 22 LTS releases about once a week. It publish
 
 ## Local build
 
-Use the version in `VERSION` for a local build. The default sound format is WAV.
+Use the base image in `.base-image` and the Asterisk version in `VERSION` for a local build. The default sound format is WAV.
 
 ```sh
-docker build --build-arg ASTERISK_VERSION="$(cat VERSION)" -t asterisk-ja .
+docker build --build-arg BASE_IMAGE="$(cat .base-image)" --build-arg ASTERISK_VERSION="$(cat VERSION)" -t asterisk-ja .
 
-docker build --build-arg ASTERISK_VERSION="$(cat VERSION)" \
+docker build --build-arg BASE_IMAGE="$(cat .base-image)" --build-arg ASTERISK_VERSION="$(cat VERSION)" \
   --build-arg SOUND_FORMAT=gsm -t asterisk-ja .
 ```
 
@@ -138,7 +138,7 @@ The container applies the following default settings at startup (if not already 
 - **Sound Files**: Japanese language prompts pre-installed (WAV format by default)
   - Available formats: wav, gsm, ulaw, alaw, g722, sln16
   - Format can be selected at build time with `--build-arg SOUND_FORMAT=<format>`
-- **Base Image**: Debian Trixie
+- **Base Image**: Debian Trixie, selected by `.base-image`
 
 All other Asterisk settings remain at their installation defaults. Customize by mounting your own configuration files.
 

@@ -25,6 +25,7 @@ jobs:
       packages: read
     outputs:
       versions: ${{ steps.plan.outputs.versions }}
+      archive_versions: ${{ steps.plan.outputs.archive_versions }}
       latest: ${{ steps.plan.outputs.latest }}
     steps:
       - name: Log in to GitHub Container Registry
@@ -54,13 +55,14 @@ jobs:
           latest=$(tail -n 1 <<< "$versions")
 
           pending=()
+          archives=()
           while read -r version; do
-            if [[ "$GITHUB_EVENT_NAME" == push && "$version" == "$latest" ]]; then
-              pending+=("$version")
-            elif lookup=$(docker buildx imagetools inspect "$IMAGE:$version" 2>&1); then
+            if lookup=$(docker buildx imagetools inspect "$IMAGE:$version" 2>&1); then
               echo "$IMAGE:$version already exists"
+              if [[ "$version" == "$latest" ]]; then pending+=("$version"); fi
             elif grep -Eiq 'manifest unknown|: not found$' <<< "$lookup"; then
               pending+=("$version")
+              archives+=("$version")
             else
               printf '%s\n' "$lookup" >&2
               exit 1
@@ -70,11 +72,11 @@ jobs:
           {
             echo "latest=$latest"
             echo "versions=$(jq -cn --args '$ARGS.positional' "${pending[@]}")"
+            echo "archive_versions=$(jq -cn --args '$ARGS.positional' "${archives[@]}")"
           } >> "$GITHUB_OUTPUT"
 
   build_and_publish_image:
     needs: plan
-    if: needs.plan.outputs.versions != '[]'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -89,6 +91,13 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+
+      - name: Read base image
+        id: base
+        run: |
+          image=$(cat .base-image)
+          test -n "$image"
+          printf 'image=%s\n' "$image" >> "$GITHUB_OUTPUT"
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v4
@@ -114,10 +123,13 @@ jobs:
         with:
           context: .
           platforms: ${{ matrix.platform }}
+          pull: true
+          no-cache: ${{ matrix.version == needs.plan.outputs.latest }}
           outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
           cache-from: type=gha,scope=build-${{ matrix.version }}-${{ steps.platform.outputs.tag }}
           cache-to: type=gha,mode=max,scope=build-${{ matrix.version }}-${{ steps.platform.outputs.tag }}
           build-args: |
+            BASE_IMAGE=${{ steps.base.outputs.image }}
             ASTERISK_VERSION=${{ matrix.version }}
             SOUND_FORMAT=wav
 
@@ -138,13 +150,13 @@ jobs:
   merge:
     runs-on: ubuntu-latest
     needs: [plan, build_and_publish_image]
-    if: needs.plan.outputs.versions != '[]'
+    if: needs.plan.outputs.archive_versions != '[]'
     permissions:
       packages: write
     strategy:
       fail-fast: false
       matrix:
-        version: ${{ fromJSON(needs.plan.outputs.versions) }}
+        version: ${{ fromJSON(needs.plan.outputs.archive_versions) }}
     steps:
       - name: Download digests
         uses: actions/download-artifact@v7
@@ -171,7 +183,6 @@ jobs:
           tags: |
             type=raw,value=${{ matrix.version }}
             type=raw,value=${{ matrix.version }}-{{date 'YYYYMMDD'}}
-            type=sha,prefix=sha-,enable=${{ github.event_name == 'push' && matrix.version == needs.plan.outputs.latest }}
 
       - name: Create manifest list and push
         working-directory: /tmp/digests
@@ -184,8 +195,8 @@ jobs:
           docker buildx imagetools inspect ${{ env.IMAGE }}:${{ matrix.version }}
 
   publish_latest:
-    needs: [plan, merge]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.merge.result == 'success' || needs.plan.outputs.versions == '[]') }}
+    needs: [plan, build_and_publish_image, merge]
+    if: ${{ !cancelled() && needs.build_and_publish_image.result == 'success' && (needs.merge.result == 'success' || needs.plan.outputs.archive_versions == '[]') }}
     runs-on: ubuntu-latest
     permissions:
       packages: write
@@ -200,7 +211,23 @@ jobs:
           username: ${{ github.repository_owner }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Point latest at the newest Asterisk 22 release
-        env:
-          VERSION: ${{ needs.plan.outputs.latest }}
-        run: docker buildx imagetools create --tag "$IMAGE:latest" "$IMAGE:$VERSION"
+      - name: Download latest version digests
+        uses: actions/download-artifact@v7
+        with:
+          path: /tmp/digests
+          pattern: digests-${{ needs.plan.outputs.latest }}-*
+          merge-multiple: true
+
+      - name: Publish the refreshed image
+        working-directory: /tmp/digests
+        shell: bash
+        run: |
+          tags=(--tag "$IMAGE:latest")
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            tags+=(--tag "$IMAGE:sha-${GITHUB_SHA:0:7}")
+          fi
+          sources=()
+          for digest in *; do
+            sources+=("$IMAGE@sha256:$digest")
+          done
+          docker buildx imagetools create "${tags[@]}" "${sources[@]}"
