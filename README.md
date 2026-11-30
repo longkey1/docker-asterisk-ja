@@ -2,9 +2,6 @@
 
 Docker container for Asterisk PBX with Japanese language support.
 
-**Local Build Version**: 22.12.0
-**Last updated**: 2026-11-02T04:17:55+09:00
-
 ## Features
 
 - Asterisk 22 LTS built from official source

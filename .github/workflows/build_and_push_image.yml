@@ -6,7 +6,6 @@ on:
       - master
     paths-ignore:
       - README.md
-      - README.md.dist
   schedule:
     - cron: '0 15 * * 6' # Sunday at 00:00 JST
   workflow_dispatch:
