@@ -1,8 +1,8 @@
 # docker-asterisk-ja
 
-Docker container for Asterisk PBX with Japanese language support.
+## Overview
 
-## Features
+Docker container for Asterisk PBX with Japanese language support.
 
 - Asterisk 22 LTS built from official source
 - Based on Debian Trixie
@@ -13,22 +13,17 @@ Docker container for Asterisk PBX with Japanese language support.
 - SMTP relay support via msmtp
 - Multi-stage build for minimal image size
 
-## Quick Start
+## Image
 
-### 1. Pull or build the image
+The image is published to GitHub Container Registry for `linux/amd64` and `linux/arm64`.
 
-```bash
-# Option A: Pull from GitHub Container Registry
+```sh
 docker pull ghcr.io/longkey1/asterisk-ja:latest
-
-# Option B: Build locally (default: WAV format)
-docker build -t asterisk-ja .
-
-# Option C: Build with custom sound format (gsm, ulaw, alaw, g722, sln16)
-docker build --build-arg SOUND_FORMAT=gsm -t asterisk-ja .
 ```
 
-### 2. Extract default configuration files
+## Usage
+
+### 1. Extract default configuration files
 
 The Asterisk package includes default configuration files. Extract them for customization:
 
@@ -37,7 +32,7 @@ The Asterisk package includes default configuration files. Extract them for cust
 docker create --name asterisk-temp ghcr.io/longkey1/asterisk-ja:latest
 
 # Copy default config files
-docker cp asterisk-temp:/etc/asterisk/sip.conf ./sip.conf
+docker cp asterisk-temp:/etc/asterisk/pjsip.conf ./pjsip.conf
 docker cp asterisk-temp:/etc/asterisk/extensions.conf ./extensions.conf
 docker cp asterisk-temp:/etc/asterisk/voicemail.conf ./voicemail.conf
 
@@ -47,7 +42,7 @@ docker rm asterisk-temp
 
 Edit these files with your SIP provider credentials and dialplan configuration.
 
-### 3. Run the container
+### 2. Run the container
 
 ```bash
 docker run -d \
@@ -55,16 +50,36 @@ docker run -d \
   -p 5060:5060/udp \
   -p 10000-10200:10000-10200/udp \
   -e ASTERISK_LANGUAGE=ja \
-  -v $(pwd)/sip.conf:/etc/asterisk/sip.conf:ro \
+  -v $(pwd)/pjsip.conf:/etc/asterisk/pjsip.conf:ro \
   -v $(pwd)/extensions.conf:/etc/asterisk/extensions.conf:ro \
   -v $(pwd)/voicemail.conf:/etc/asterisk/voicemail.conf:ro \
-  asterisk-ja
+  ghcr.io/longkey1/asterisk-ja:latest
 ```
 
-### 4. Access Asterisk CLI
+### 3. Access Asterisk CLI
 
 ```bash
 docker exec -it asterisk asterisk -r
+```
+
+## Tags and updates
+
+GitHub Actions checks for Asterisk 22 LTS releases every Sunday at 00:00 JST. It publishes missing stable versions from `22.7.0` onward for amd64 and arm64. Use **Run workflow** in the Actions tab to check manually. A push to `master` also rebuilds the newest Asterisk 22 release, so changes to the image can be published immediately.
+
+- `latest` - Newest published Asterisk 22 LTS version
+- `22.7.0` - Specific Asterisk version
+- `22.7.0-20251226` - Version with build date
+- `sha-xxxxxxx` - Git commit SHA
+
+## Local build
+
+Use the version in `VERSION` for a local build. The default sound format is WAV.
+
+```sh
+docker build --build-arg ASTERISK_VERSION="$(cat VERSION)" -t asterisk-ja .
+
+docker build --build-arg ASTERISK_VERSION="$(cat VERSION)" \
+  --build-arg SOUND_FORMAT=gsm -t asterisk-ja .
 ```
 
 ## Configuration
@@ -87,12 +102,13 @@ docker run -e ASTERISK_LANGUAGE=en -e ASTERISK_LANGUAGE_PREFIX=no ...
 
 The image includes default Asterisk configuration files. You can customize them by:
 
-1. Extracting default files from the container (see Quick Start)
+1. Extracting default files from the container (see Usage)
 2. Editing them according to your needs
 3. Mounting them as volumes when running the container
 
-Key configuration files:
-- **sip.conf** - SIP configuration
+Key configuration files
+
+- **pjsip.conf** - SIP configuration
 - **extensions.conf** - Dialplan configuration
 - **voicemail.conf** - Voicemail users (optional)
 - **msmtprc** - SMTP relay configuration (optional)
@@ -100,7 +116,7 @@ Key configuration files:
 ### Port Mapping
 
 - `5060/udp` - SIP signaling port
-- `10000-10200/udp` - RTP media ports (201 ports, suitable for ~50 concurrent calls)
+- `10000-10200/udp` - Example RTP media range. Set the matching range in `rtp.conf` or change the published ports to match your own configuration.
 
 ## Docker Compose
 
@@ -125,16 +141,6 @@ The container applies the following default settings at startup (if not already 
 - **Base Image**: Debian Trixie
 
 All other Asterisk settings remain at their installation defaults. Customize by mounting your own configuration files.
-
-## Image Tags
-
-GitHub Actions checks for Asterisk 22 LTS releases every Sunday at 00:00 JST. It publishes missing stable versions from `22.7.0` onward for amd64 and arm64. Use **Run workflow** in the Actions tab to check manually. A push to `master` also rebuilds the newest Asterisk 22 release, so changes to the image can be published immediately.
-
-Images are tagged with Asterisk versions:
-- `latest` - Newest published Asterisk 22 LTS version
-- `22.7.0` - Specific Asterisk version
-- `22.7.0-20251226` - Version with build date
-- `sha-xxxxxxx` - Git commit SHA
 
 ## Health Check
 

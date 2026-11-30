@@ -1,5 +1,3 @@
-version: '3'
-
 services:
   asterisk:
     image: ghcr.io/longkey1/asterisk-ja:latest
@@ -13,7 +11,7 @@ services:
       # - ASTERISK_LANGUAGE_PREFIX=yes
       # - ASTERISK_TRANSMIT_SILENCE=yes
     volumes:
-      - ./sip.conf:/etc/asterisk/sip.conf:ro
+      - ./pjsip.conf:/etc/asterisk/pjsip.conf:ro
       - ./extensions.conf:/etc/asterisk/extensions.conf:ro
       - ./voicemail.conf:/etc/asterisk/voicemail.conf:ro
       # msmtp config to relay to host SMTP server
