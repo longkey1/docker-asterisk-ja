@@ -99,7 +99,7 @@ RUN groupadd -r asterisk && \
 
 # Download and install Japanese sound files
 RUN mkdir -p /var/lib/asterisk/sounds/ja
-RUN curl -fsSL http://downloads.asterisk.org/pub/telephony/sounds/asterisk-core-sounds-ja-${SOUND_FORMAT}-current.tar.gz \
+RUN curl -fsSL https://downloads.asterisk.org/pub/telephony/sounds/asterisk-core-sounds-ja-${SOUND_FORMAT}-current.tar.gz \
     | tar -xz -C /var/lib/asterisk/sounds/ja
 RUN chown -R asterisk:asterisk /var/lib/asterisk/sounds/ja
 RUN mkdir -p /usr/share/asterisk/sounds && \

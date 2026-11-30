@@ -2,12 +2,12 @@
 
 Docker container for Asterisk PBX with Japanese language support.
 
-**Asterisk Version**: ${ASTERISK_VERSION}
+**Local Build Version**: ${ASTERISK_VERSION}
 **Last updated**: ${UPDATED}
 
 ## Features
 
-- Asterisk built from source (latest stable version)
+- Asterisk 22 LTS built from official source
 - Based on Debian Trixie
 - Japanese language sound files pre-installed
 - Configurable language settings via environment variables
@@ -120,7 +120,7 @@ See `docker-compose.yml.example` for the configuration template.
 
 The container applies the following default settings at startup (if not already configured):
 
-- **Asterisk Version**: Built from official source (see VERSION file)
+- **Local Build Version**: Built from official source (see VERSION file)
 - **Language**: Japanese (ja) - configurable via `ASTERISK_LANGUAGE` environment variable
 - **Sound Files**: Japanese language prompts pre-installed (WAV format by default)
   - Available formats: wav, gsm, ulaw, alaw, g722, sln16
@@ -131,8 +131,10 @@ All other Asterisk settings remain at their installation defaults. Customize by 
 
 ## Image Tags
 
+GitHub Actions checks for Asterisk 22 LTS releases every Sunday at 00:00 JST. It publishes missing stable versions from `22.7.0` onward for amd64 and arm64. Use **Run workflow** in the Actions tab to check manually. A push to `master` also rebuilds the newest Asterisk 22 release, so changes to the image can be published immediately.
+
 Images are tagged with Asterisk versions:
-- `latest` - Latest Asterisk version
+- `latest` - Newest published Asterisk 22 LTS version
 - `22.7.0` - Specific Asterisk version
 - `22.7.0-20251226` - Version with build date
 - `sha-xxxxxxx` - Git commit SHA
