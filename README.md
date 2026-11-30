@@ -77,12 +77,12 @@ Dependabot opens pull requests for Debian major updates. Successful builds and s
 
 ## Local build
 
-Use the base image in `.base-image/Dockerfile` and the Asterisk version in `VERSION` for a local build. The default sound format is WAV.
+Use the base image in `Dockerfile` and the Asterisk version in `VERSION` for a local build. The default sound format is WAV.
 
 ```sh
-docker build --build-arg BASE_IMAGE="$(sed -n 's/^FROM //p' .base-image/Dockerfile)" --build-arg ASTERISK_VERSION="$(cat VERSION)" -t asterisk-ja .
+docker build --build-arg ASTERISK_VERSION="$(cat VERSION)" -t asterisk-ja .
 
-docker build --build-arg BASE_IMAGE="$(sed -n 's/^FROM //p' .base-image/Dockerfile)" --build-arg ASTERISK_VERSION="$(cat VERSION)" \
+docker build --build-arg ASTERISK_VERSION="$(cat VERSION)" \
   --build-arg SOUND_FORMAT=gsm -t asterisk-ja .
 ```
 
@@ -142,7 +142,7 @@ The container applies the following default settings at startup (if not already 
 - **Sound Files**: Japanese language prompts pre-installed (WAV format by default)
   - Available formats: wav, gsm, ulaw, alaw, g722, sln16
   - Format can be selected at build time with `--build-arg SOUND_FORMAT=<format>`
-- **Base Image**: Debian slim, selected by `.base-image/Dockerfile`
+- **Base Image**: Debian slim, selected by `Dockerfile`
 
 All other Asterisk settings remain at their installation defaults. Customize by mounting your own configuration files.
 

@@ -1,8 +1,4 @@
-# check=skip=InvalidDefaultArgInFrom
-
-# BASE_IMAGE is required and comes from .base-image/Dockerfile.
-ARG BASE_IMAGE
-FROM ${BASE_IMAGE} AS base
+FROM debian:13-slim AS base
 
 # Install runtime dependencies
 RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
