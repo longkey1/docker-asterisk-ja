@@ -4,8 +4,8 @@
 
 Docker container for Asterisk PBX with Japanese language support.
 
-- Asterisk 22 LTS built from official source
-- Based on Debian Trixie
+- Supported Asterisk LTS series built from official source
+- Based on Debian slim
 - Japanese language sound files pre-installed
 - Configurable language settings via environment variables
 - Health check support
@@ -64,21 +64,25 @@ docker exec -it asterisk asterisk -r
 
 ## Tags and updates
 
-GitHub Actions checks for Asterisk 22 LTS releases about once a week. It publishes missing stable versions from `22.7.0` onward for amd64 and arm64. Use **Run workflow** in the Actions tab to check manually. A push to `master` also rebuilds the newest Asterisk 22 release, so changes to the image can be published immediately. Scheduled builds also rebuild `latest` with refreshed Debian packages when the Asterisk version stays the same. Existing version tags remain available as published.
+GitHub Actions checks the [official support lifecycle](https://docs.asterisk.org/About-the-Project/Asterisk-Versions/) about once a week. It follows all supported community LTS series, including those receiving only security fixes. It adds new LTS series as they become available and stops rebuilding a series after it reaches end of life. You can also run the workflow from the Actions tab.
 
-- `latest` - Newest published Asterisk 22 LTS version
-- `22.7.0` - Specific Asterisk version
-- `22.7.0-20251226` - Version with build date
-- `sha-xxxxxxx` - Git commit SHA
+- `latest` follows the newest supported LTS series.
+- Series tags such as `20`, `22`, and `24` follow the newest stable release in that series. Each series image is rebuilt with refreshed Debian packages even if the Asterisk version stays the same.
+- Full version tags such as `24.0.0` and dated tags such as `24.0.0-20261201` identify archived builds. Backfill starts at `20.22.0` for 20 and `22.7.0` for 22. Subsequent LTS series are tracked from their first stable release. Published archive tags are retained.
+- A push to `master` also publishes a `sha-xxxxxxx` tag for the newest supported LTS image.
+
+See the [published image tags](https://github.com/users/longkey1/packages/container/package/asterisk-ja) and the [build history](https://github.com/longkey1/docker-asterisk-ja/actions/workflows/build_and_push_image.yml) for current releases.
+
+Dependabot opens pull requests for Debian major updates. Successful builds and smoke tests on amd64 and arm64 enable automatic merging.
 
 ## Local build
 
-Use the base image in `.base-image` and the Asterisk version in `VERSION` for a local build. The default sound format is WAV.
+Use the base image in `.base-image/Dockerfile` and the Asterisk version in `VERSION` for a local build. The default sound format is WAV.
 
 ```sh
-docker build --build-arg BASE_IMAGE="$(cat .base-image)" --build-arg ASTERISK_VERSION="$(cat VERSION)" -t asterisk-ja .
+docker build --build-arg BASE_IMAGE="$(sed -n 's/^FROM //p' .base-image/Dockerfile)" --build-arg ASTERISK_VERSION="$(cat VERSION)" -t asterisk-ja .
 
-docker build --build-arg BASE_IMAGE="$(cat .base-image)" --build-arg ASTERISK_VERSION="$(cat VERSION)" \
+docker build --build-arg BASE_IMAGE="$(sed -n 's/^FROM //p' .base-image/Dockerfile)" --build-arg ASTERISK_VERSION="$(cat VERSION)" \
   --build-arg SOUND_FORMAT=gsm -t asterisk-ja .
 ```
 
@@ -138,7 +142,7 @@ The container applies the following default settings at startup (if not already 
 - **Sound Files**: Japanese language prompts pre-installed (WAV format by default)
   - Available formats: wav, gsm, ulaw, alaw, g722, sln16
   - Format can be selected at build time with `--build-arg SOUND_FORMAT=<format>`
-- **Base Image**: Debian Trixie, selected by `.base-image`
+- **Base Image**: Debian slim, selected by `.base-image/Dockerfile`
 
 All other Asterisk settings remain at their installation defaults. Customize by mounting your own configuration files.
 

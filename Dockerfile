@@ -1,6 +1,6 @@
 # check=skip=InvalidDefaultArgInFrom
 
-# BASE_IMAGE is required and comes from .base-image.
+# BASE_IMAGE is required and comes from .base-image/Dockerfile.
 ARG BASE_IMAGE
 FROM ${BASE_IMAGE} AS base
 
@@ -71,6 +71,11 @@ RUN make install && make samples
 WORKDIR /
 RUN rm -rf /tmp/asterisk-${ASTERISK_VERSION} /tmp/asterisk.tar.gz
 
+# Collect the old database converter only in releases that still install it.
+RUN mkdir /tmp/asterisk-sbin && \
+    cp -p /usr/sbin/asterisk /usr/sbin/safe_asterisk /tmp/asterisk-sbin/ && \
+    if [ -f /usr/sbin/astdb2sqlite3 ]; then cp -p /usr/sbin/astdb2sqlite3 /tmp/asterisk-sbin/; fi
+
 # Archive libraries for final stage
 RUN tar -czf /tmp/asterisk-libs.tar.gz \
     /usr/lib/libasterisk* \
@@ -83,9 +88,7 @@ ARG SOUND_FORMAT=wav
 
 # Copy compiled Asterisk from build stage
 COPY --from=build /usr/lib/asterisk /usr/lib/asterisk
-COPY --from=build /usr/sbin/asterisk /usr/sbin/asterisk
-COPY --from=build /usr/sbin/astdb2sqlite3 /usr/sbin/astdb2sqlite3
-COPY --from=build /usr/sbin/safe_asterisk /usr/sbin/safe_asterisk
+COPY --from=build /tmp/asterisk-sbin/ /usr/sbin/
 COPY --from=build /var/lib/asterisk /var/lib/asterisk
 COPY --from=build /var/spool/asterisk /var/spool/asterisk
 COPY --from=build /var/log/asterisk /var/log/asterisk
