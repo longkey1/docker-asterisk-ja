@@ -1,4 +1,8 @@
-FROM debian:trixie-slim AS base
+# check=skip=InvalidDefaultArgInFrom
+
+# BASE_IMAGE is required and comes from .base-image.
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE} AS base
 
 # Install runtime dependencies
 RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \

@@ -92,6 +92,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
+      - name: Read base image
+        id: base
+        run: |
+          image=$(cat .base-image)
+          test -n "$image"
+          printf 'image=%s\n' "$image" >> "$GITHUB_OUTPUT"
+
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v4
 
@@ -122,6 +129,7 @@ jobs:
           cache-from: type=gha,scope=build-${{ matrix.version }}-${{ steps.platform.outputs.tag }}
           cache-to: type=gha,mode=max,scope=build-${{ matrix.version }}-${{ steps.platform.outputs.tag }}
           build-args: |
+            BASE_IMAGE=${{ steps.base.outputs.image }}
             ASTERISK_VERSION=${{ matrix.version }}
             SOUND_FORMAT=wav
 
