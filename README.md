@@ -73,14 +73,16 @@ GitHub Actions checks the [official support lifecycle](https://docs.asterisk.org
 
 See the [published image tags](https://github.com/users/longkey1/packages/container/package/asterisk-ja) and the [build history](https://github.com/longkey1/docker-asterisk-ja/actions/workflows/build_and_push_image.yml) for current releases.
 
+Dependabot opens pull requests for Debian major updates. Successful builds and smoke tests on amd64 and arm64 enable automatic merging.
+
 ## Local build
 
-Use the base image in `.base-image` and the Asterisk version in `VERSION` for a local build. The default sound format is WAV.
+Use the base image in `.base-image/Dockerfile` and the Asterisk version in `VERSION` for a local build. The default sound format is WAV.
 
 ```sh
-docker build --build-arg BASE_IMAGE="$(cat .base-image)" --build-arg ASTERISK_VERSION="$(cat VERSION)" -t asterisk-ja .
+docker build --build-arg BASE_IMAGE="$(sed -n 's/^FROM //p' .base-image/Dockerfile)" --build-arg ASTERISK_VERSION="$(cat VERSION)" -t asterisk-ja .
 
-docker build --build-arg BASE_IMAGE="$(cat .base-image)" --build-arg ASTERISK_VERSION="$(cat VERSION)" \
+docker build --build-arg BASE_IMAGE="$(sed -n 's/^FROM //p' .base-image/Dockerfile)" --build-arg ASTERISK_VERSION="$(cat VERSION)" \
   --build-arg SOUND_FORMAT=gsm -t asterisk-ja .
 ```
 
@@ -140,7 +142,7 @@ The container applies the following default settings at startup (if not already 
 - **Sound Files**: Japanese language prompts pre-installed (WAV format by default)
   - Available formats: wav, gsm, ulaw, alaw, g722, sln16
   - Format can be selected at build time with `--build-arg SOUND_FORMAT=<format>`
-- **Base Image**: Debian slim, selected by `.base-image`
+- **Base Image**: Debian slim, selected by `.base-image/Dockerfile`
 
 All other Asterisk settings remain at their installation defaults. Customize by mounting your own configuration files.
 
